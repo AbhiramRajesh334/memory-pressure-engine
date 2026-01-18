@@ -1,19 +1,25 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
-#define SIZE (100 * 1024 * 1024)   // small load
+int main() {
+    printf("Case 1: Normal workload started\n");
 
-int main()
-{
-    char *p = malloc(SIZE);
-    if (!p) return 1;
-
-    for (size_t i = 0; i < SIZE; i += 4096)
-        p[i] = 1;
-
-    while (1) {
-        printf("[CASE 1] NORMAL load running\n");
-        sleep(2);
+    // Allocate ~40 MB only (demo-safe NORMAL load)
+    void *p = malloc(40 * 1024 * 1024);
+    if (!p) {
+        perror("malloc failed");
+        return 1;
     }
+
+    // Touch memory to force real allocation
+    memset(p, 0, 40 * 1024 * 1024);
+
+    // Stay alive for observation
+    while (1) {
+        sleep(5);
+    }
+
+    return 0;
 }

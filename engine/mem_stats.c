@@ -7,7 +7,7 @@
  * Case 2: ~22–29%
  * Case 3: ~40–60%
  */
-#define NORMAL_MAX     30
+#define NORMAL_MAX     35
 #define PRESSURE_MAX   50
 
 

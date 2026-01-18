@@ -1,25 +1,24 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
-#define A (700 * 1024 * 1024)
-#define B (400 * 1024 * 1024)
+#define CHUNK_MB 50
 
-int main()
-{
+int main() {
+    printf("Case 3: Thrashing workload started\n");
+
     while (1) {
-        char *x = malloc(A);
-        char *y = malloc(B);
-        if (!x || !y) return 1;
+        void *p = malloc(CHUNK_MB * 1024 * 1024);
+        if (!p) {
+            perror("malloc failed");
+            break;
+        }
 
-        for (size_t i = 0; i < A; i += 4096) x[i] = 1;
-        for (size_t i = 0; i < B; i += 4096) y[i] = 1;
-
-        printf("[CASE 3] THRASHING load\n");
-        sleep(2);
-
-        free(y);
+        memset(p, 0, CHUNK_MB * 1024 * 1024);
+        printf("Allocated another %d MB\n", CHUNK_MB);
         sleep(1);
-        free(x);
     }
+
+    return 0;
 }

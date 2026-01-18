@@ -1,22 +1,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <string.h>
 
-#define SIZE (350 * 1024 * 1024)   // medium load
+#define STEP_MB 20
+#define MAX_MB 300
 
-int main()
-{
-    while (1) {
-        char *p = malloc(SIZE);
-        if (!p) return 1;
+int main() {
+    printf("Case 2: Pressure workload started\n");
 
-        for (size_t i = 0; i < SIZE; i += 4096)
-            p[i] = 1;
+    for (int allocated = 0; allocated < MAX_MB; allocated += STEP_MB) {
+        void *p = malloc(STEP_MB * 1024 * 1024);
+        if (!p) {
+            perror("malloc failed");
+            break;
+        }
 
-        printf("[CASE 2] PRESSURE load\n");
-        sleep(3);
-
-        free(p);
-        sleep(2);
+        memset(p, 0, STEP_MB * 1024 * 1024);
+        printf("Allocated %d MB\n", allocated + STEP_MB);
+        sleep(1);
     }
+
+    // Hold memory steady
+    while (1) {
+        sleep(5);
+    }
+
+    return 0;
 }
