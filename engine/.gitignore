@@ -1,0 +1,14 @@
+# Kernel build artifacts
+*.o
+*.ko
+*.mod*
+modules.order
+Module.symvers
+
+# Compiled test binaries
+case2_pressure
+case3_thrash
+
+# Editor / temp files
+*~
+*.swp
