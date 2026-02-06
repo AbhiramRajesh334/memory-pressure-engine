@@ -1,6 +1,8 @@
 #ifndef ENGINE_H
 #define ENGINE_H
 
+#include <linux/sched.h>   /* for TASK_COMM_LEN */
+
 /* ===============================
    Memory statistics (mem_stats.c)
    =============================== */
@@ -23,6 +25,15 @@ extern int heavy_processes;
 extern const char *load_state;   /* NORMAL / HIGH / OVERCOMMITTED */
 
 /* ===============================
+   Control candidates (NEW)
+   =============================== */
+#define MAX_CANDIDATES 3
+
+extern int candidate_pids[MAX_CANDIDATES];
+extern char candidate_names[MAX_CANDIDATES][TASK_COMM_LEN];
+extern int candidate_count;
+
+/* ===============================
    Functions
    =============================== */
 void update_mem_stats(void);
@@ -32,4 +43,3 @@ void mem_engine_proc_init(void);
 void mem_engine_proc_exit(void);
 
 #endif
-

@@ -7,6 +7,9 @@
 #define NORMAL_MAX     35
 #define PRESSURE_MAX   50
 
+#define MAX_CANDIDATES 3
+#define SIZE_THRESHOLD_MB 200
+
 /* ===============================
    Memory statistics
    =============================== */
@@ -28,12 +31,19 @@ int total_processes = 0;
 int heavy_processes = 0;
 const char *load_state = "NORMAL";
 
+/* ===============================
+   Control candidates
+   =============================== */
+int candidate_pids[MAX_CANDIDATES];
+char candidate_names[MAX_CANDIDATES][TASK_COMM_LEN];
+int candidate_count = 0;
+
 /* Hysteresis counters */
 static int pressure_cnt = 0;
 static int thrash_cnt = 0;
 
 /* ===============================
-   Process load logic
+   Process load + candidate logic
    =============================== */
 void update_process_load(void)
 {
@@ -41,13 +51,43 @@ void update_process_load(void)
 
     total_processes = 0;
     heavy_processes = 0;
+    candidate_count = 0;
 
     for_each_process(task) {
+        unsigned long vm_now = 0;
+
         total_processes++;
 
-        /* ~200 MB threshold */
-        if (task->mm && task->mm->total_vm > (200 * 1024)) {
+        if (!task->mm)
+            continue;
+
+        vm_now = task->mm->total_vm; /* KB */
+
+        /* Size-based heavy process count */
+        if (vm_now > (SIZE_THRESHOLD_MB * 1024))
             heavy_processes++;
+
+        /* ===============================
+           FINAL POLICY (KERNEL-SAFE)
+           =============================== */
+
+        if (
+            /* NORMAL / PRESSURE → size-based */
+            (mem_state != 2 &&
+             vm_now > (SIZE_THRESHOLD_MB * 1024)) ||
+
+            /* THRASHING → runnable user processes */
+            (mem_state == 2 &&
+             task_is_running(task))
+           )
+        {
+            if (candidate_count < MAX_CANDIDATES) {
+                candidate_pids[candidate_count] = task->pid;
+                strncpy(candidate_names[candidate_count],
+                        task->comm, TASK_COMM_LEN);
+                candidate_names[candidate_count][TASK_COMM_LEN - 1] = '\0';
+                candidate_count++;
+            }
         }
     }
 
@@ -77,7 +117,7 @@ void update_mem_stats(void)
     /* Update process load FIRST */
     update_process_load();
 
-    /* -------- State logic with light hysteresis -------- */
+    /* -------- State logic with hysteresis -------- */
     if (mem_used_pct < NORMAL_MAX) {
         pressure_cnt = 0;
         thrash_cnt = 0;
@@ -98,7 +138,7 @@ void update_mem_stats(void)
             mem_state = 2;
             action = "REDUCE LOAD";
             printk(KERN_WARNING
-                   "mem_engine: THRASHING detected (high memory + process load)\n");
+                   "mem_engine: THRASHING detected (policy-based control)\n");
         }
     }
 }

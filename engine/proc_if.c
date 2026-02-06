@@ -10,6 +10,8 @@
    =============================== */
 static int mem_engine_proc_show(struct seq_file *m, void *v)
 {
+    int i;
+
     /* Ensure stats are updated on every read */
     update_mem_stats();
 
@@ -43,6 +45,20 @@ static int mem_engine_proc_show(struct seq_file *m, void *v)
     seq_printf(m, "Total Processes  : %d\n", total_processes);
     seq_printf(m, "Heavy Processes  : %d\n", heavy_processes);
     seq_printf(m, "Load State       : %s\n\n", load_state);
+
+    /* ---- Control Candidates (NEW) ---- */
+    if (mem_state != 0 && candidate_count > 0) {
+        seq_printf(m, "Control Candidates\n");
+        seq_printf(m, "------------------\n");
+
+        for (i = 0; i < candidate_count; i++) {
+            seq_printf(m,
+                       "PID %-6d (%s) : High memory usage\n",
+                       candidate_pids[i],
+                       candidate_names[i]);
+        }
+        seq_printf(m, "\n");
+    }
 
     /* ---- Memory Management Response ---- */
     seq_printf(m, "Memory Management Response\n");
